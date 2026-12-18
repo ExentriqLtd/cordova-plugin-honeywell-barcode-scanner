@@ -92,6 +92,8 @@ public boolean execute(String action, final JSONArray args, final CallbackContex
     } else if (action.equals("setScanBlocked")) {
         boolean block = args.getBoolean(0); // Assume args contains a boolean
         isScanBlocked = block;
+        // Durante l'alert il grilletto fisico deve essere disattivato (non solo la lettura scartata)
+        setTriggerEnabled(!block);
           if (block) {
             playBlockedScanSound(); // Riproduci il suono solo se block è true
         }
@@ -117,6 +119,8 @@ public boolean execute(String action, final JSONArray args, final CallbackContex
                 e.printStackTrace();
                 NotifyError("Scanner unavailable");
             }
+            // dopo il claim lo stato del grilletto deve rispecchiare il blocco corrente
+            setTriggerEnabled(!isScanBlocked);
         }
     }
 
@@ -180,6 +184,19 @@ public void onBarcodeEvent(final BarcodeReadEvent event) {
     }
 }
 
+
+    private void setTriggerEnabled(boolean enabled) {
+        if (barcodeReader == null) {
+            return;
+        }
+        try {
+            barcodeReader.setProperty(BarcodeReader.PROPERTY_TRIGGER_CONTROL_MODE,
+                    enabled ? BarcodeReader.TRIGGER_CONTROL_MODE_AUTO_CONTROL
+                            : BarcodeReader.TRIGGER_CONTROL_MODE_DISABLE);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 
     private void NotifyError(String error) {
         if (this.callbackContext != null) {
